@@ -113,16 +113,34 @@ class ServicioRAG:
 def obtener_servicio_rag() -> ServicioRAG:
     return ServicioRAG(vector_store=cargar_vectorstore(), modelo=obtener_modelo_chat())
 
+def construir_cadena_lcel(retriever: Runnable, modelo: Any) -> Runnable:
+    #Construir una cadena RAG operador | (pipe) de LCEL (Langchain Expression Language)
+    solo_contexto = RunnableLambda(lambda docs: formatear_contexto(docs)[0])
+    return(
+        {"contexto": retriever | solo_contexto, "pregunta": RunnablePassthrough()}
+        | PROMPT_RAG
+        | modelo
+        | StrOutputParser()
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Haz una pregunta al RAG de Brújula")
     parser.add_argument("pregunta", help="Pregunta en lenguaje natural, debe estar entre comillas")
-    #Todo: --lcel
+
+    parser.add_argument("--lcel", action="store_true", help="Usa la versión LCEL (sin métricas) para la cadena")
+
     args = parser.parse_args()
 
     servicio = obtener_servicio_rag()
-
-    try:
-        resultado = servicio.consultar(args.pregunta, k=config.K_POR_DEFECTO)
-        print(json.dumps(resultado, ensure_ascii=False, indent=2))
-    except IntentoDeInyeccionError as error:
-        print(f"[BLOQUEADO] {error}")
+    
+    if args.lcel:
+        retriever = servicio.vector_store.as_retriever(search_kwargs={"k": config.K_POR_DEFECTO})
+        cadena = construir_cadena_lcel(retriever, servicio.modelo)
+        print(cadena.invoke(args.pregunta))
+    else : 
+        try:
+            resultado = servicio.consultar(args.pregunta, k=config.K_POR_DEFECTO)
+            print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        except IntentoDeInyeccionError as error:
+            print(f"[BLOQUEADO] {error}")
