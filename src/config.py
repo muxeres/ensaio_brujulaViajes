@@ -19,7 +19,7 @@ CARPETA_LOGS: Path = Path(os.getenv("CARPETA_LOGS", RAIZ_PROYECTO / "logs"))
 
 #Modelos
 MODELO_CHAT: str = os.getenv("MODELO_CHAT", "gemini-3.6-flash")
-MODELO_EMBEDDINGS: str = os.getenv("MODELO_EMBEDDINGS", "models/gemini-embeddings-001")
+MODELO_EMBEDDINGS: str = os.getenv("MODELO_EMBEDDINGS", "models/gemini-embedding-001")
 
 #Parámetros en RAG
 CHUNK_SIZE: int = int(os.getenv("CHUNK_SIZE", "600"))
